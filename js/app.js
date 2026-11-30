@@ -289,24 +289,43 @@ function poolFor(group, level) {
 function roundCount(T, w, r) { return Math.max(1, Math.floor((T + r) / (w + r))); }
 
 // Deal items from a shuffled deck. Unilateral moves come out as back-to-back
-// L/R pairs so both sides get worked before moving on.
+// L/R pairs so both sides get worked before moving on. If a pair doesn't fit
+// into the remaining slots, the move is skipped (never dealt solo) and the
+// deck keeps dealing; any shortfall is padded with non-unilateral moves at
+// the end so the requested slot count is always filled.
 function dealItems(count, pool) {
   const items = [];
   let deck = shuffle(pool);
-  while (items.length < count) {
+  let guard = 0;
+  while (items.length < count && guard++ < 500) {
     if (!deck.length) {
       const prev = items[items.length - 1];
       deck = shuffle(pool.filter((e) => !prev || e.id !== prev.ex.id));
       if (!deck.length) deck = pool.slice();
     }
     const ex = deck.pop();
-    if (ex.unilateral && items.length + 2 <= count) {
-      const first = rand() < 0.5 ? 'L' : 'R';
-      items.push({ ex, side: first });
-      items.push({ ex, side: first === 'L' ? 'R' : 'L' });
+    if (ex.unilateral) {
+      if (items.length + 2 <= count) {
+        const first = rand() < 0.5 ? 'L' : 'R';
+        items.push({ ex, side: first });
+        items.push({ ex, side: first === 'L' ? 'R' : 'L' });
+      } else {
+        continue; // pair doesn't fit — skip and keep dealing
+      }
     } else {
       items.push({ ex, side: null });
     }
+  }
+  // Top up any shortfall with non-unilateral moves so the slot count is filled.
+  const supplements = shuffle(pool.filter((e) => !e.unilateral));
+  for (let i = 0; items.length < count && i < supplements.length; i++) {
+    items.push({ ex: supplements[i], side: null });
+  }
+  // Last resort: pool has no non-unilateral moves at all — pad with the first
+  // unilateral solo (side shown honestly as one side only).
+  while (items.length < count) {
+    const unl = pool.filter((e) => e.unilateral);
+    items.push({ ex: unl[0] || pool[0], side: 'L' });
   }
   return items;
 }
@@ -788,6 +807,11 @@ function renderPoseDebug() {
   wrap.appendChild(h2);
   wrap.appendChild(grid);
   document.body.appendChild(wrap);
+}
+
+// ---------------- service worker ----------------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 
 // ---------------- boot ----------------

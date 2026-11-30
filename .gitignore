@@ -1,5 +1,6 @@
 tools/__pycache__/
 .DS_Store
+.local/
 
 # agent/dev scratch files (not part of the app)
 .npm/
