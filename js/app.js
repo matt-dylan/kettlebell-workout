@@ -90,7 +90,7 @@ function personSvg(p) {
 function shadowSvg(frame) { // grounding hint: grows and darkens as the hips sink toward the floor
   const hipY = frame.spine[1][1];
   const low = Math.max(0, Math.min(1, (hipY - 100) / 50)); // 0 standing … 1 deep/laid
-  return `<ellipse cx="${frame.spine[1][0]}" cy="${GROUND + 2}" rx="${30 + 7 * low}" ry="4.5 + 1.5 * low" fill="#000" opacity="${0.16 + 0.15 * low}"/>`;
+  return `<ellipse cx="${frame.spine[1][0]}" cy="${GROUND + 2}" rx="${30 + 7 * low}" ry="${4.5 + 1.5 * low}" fill="#000" opacity="${0.16 + 0.15 * low}"/>`;
 }
 function renderPose(frame, ex, front, mirror, now, repPhase, ghosts) {
   const parts = [];
@@ -230,8 +230,9 @@ function chime(kind, base = 0) {
   let nodes = [];
   try {
     if (kind === 'ready') nodes = bell(660, base, 0.28, 0.3);
-    else if (kind === 'work') nodes = bell(880, base, 0.7, 0.5).concat(bell(1174.7, base + 0.13, 0.9, 0.45));
-    else if (kind === 'rest') nodes = bell(392, base, 1.15, 0.5);
+    else if (kind === 'end') nodes = bell(1567.98, base, 0.85, 0.38).concat(bell(2093, base + 0.09, 0.6, 0.28)); // crisp high bell ring — end of the ready countdown
+    else if (kind === 'endWork') nodes = bell(1567.98, base, 0.5, 0.35).concat(bell(2093, base + 0.08, 0.5, 0.32), bell(2637, base + 0.16, 0.7, 0.3)); // three-note lift — end of an exercise
+    else if (kind === 'endRest') nodes = bell(1046.5, base, 1.5, 0.45).concat(bell(1567.98, base + 0.02, 0.9, 0.16)); // warm gong — end of a rest
     else if (kind === 'finish') { // bright high arpeggio C6 → E6 → G6 held — unmistakably "workout over"
       nodes = bell(1046.5, base, 0.9, 0.5).concat(bell(1318.5, base + 0.32, 0.9, 0.5), bell(1567.98, base + 0.64, 1.8, 0.55));
     }
@@ -260,7 +261,9 @@ function scheduleTransition(b) {
     const delay = Math.max(0, (b.endsAt - Date.now()) / 1000);
     let kind;
     if (W.idx + 1 >= W.blocks.length) kind = 'finish'; // last block ends → workout-over arpeggio at exactly T=0
-    else kind = W.blocks[W.idx + 1].type === 'work' ? 'work' : 'rest';
+    else if (b.type === 'work') kind = 'endWork'; // end of an exercise
+    else if (b.type === 'rest') kind = 'endRest'; // end of a rest
+    else kind = 'end'; // end of the ready countdown
     const nodes = chime(kind, delay);
     if (nodes && nodes.length) pendingCue = { nodes, fireWallMs: b.endsAt };
   } catch (e) { /* audio unavailable */ }
@@ -330,6 +333,24 @@ function dealItems(count, pool) {
   return items;
 }
 
+// Full-body mode: the last exercise in the session is always a full-body move.
+// A trailing non-full-body move is swapped for a non-unilateral full-body move (a
+// trailing L/R pair is dropped whole so no orphaned side survives). In EMOM the
+// same set repeats, so the swap is applied to the set itself.
+function ensureFullBodyLast(items, pool) {
+  if (!items || !items.length) return;
+  const last = items[items.length - 1];
+  if (last.ex.groups.includes('full')) return; // already full-body
+  const prev = items[items.length - 2];
+  const drop = prev && prev.ex.id === last.ex.id && prev.side !== last.side ? 2 : 1;
+  const removed = items.splice(items.length - drop, drop);
+  const used = new Set(items.map((it) => it.ex.id));
+  const fullNoUnl = (e) => e.groups.includes('full') && !e.unilateral;
+  const pick = pool.filter((e) => fullNoUnl(e) && !used.has(e.id))[0] || pool.filter(fullNoUnl)[0];
+  if (pick) items.push({ ex: pick, side: null });
+  else items.push(...removed); // no non-unilateral full-body move available — keep the original list
+}
+
 // EMOM plan: ONE fixed set of K moves runs every minute; whatever seconds are
 // left in the minute after the set is your rest. workSec = active seconds/min.
 function emomPlan(workSec) {
@@ -347,6 +368,7 @@ function buildSequence() {
     const M = Math.max(1, Math.round(settings.durationMin));
     const plan = emomPlan(settings.workSec);
     const set = dealItems(plan.K, pool); // dealt once — the same circuit repeats every minute
+    if (settings.group === 'full') ensureFullBodyLast(set, pool);
     const blocks = [];
     for (let m = 1; m <= M; m++) {
       let slot = 0;
@@ -377,6 +399,10 @@ function buildSequence() {
   }
   if (!items.length && cand.length) items.push(cand[0]); // at least one exercise, always
 
+  // Full-body mode: the last exercise is always a full-body move
+  if (settings.group === 'full') ensureFullBodyLast(items, pool);
+
+  k = items.length; // recompute — the swap may have changed the item count
   const rem = Math.max(0, T - (k * w + Math.max(0, k - 1) * r));
   const blocks = [];
   for (let i = 0; i < items.length; i++) {
