@@ -76,4 +76,36 @@ vm.runInContext('finishWorkout(false)', ctx);
 vm.runInContext('refreshRepeat()', ctx);
 const hist3 = JSON.parse(store['kb.history.v1']);
 console.log('stopped entry completed flag:', hist3[0].completed, '| history len:', hist3.length);
+
+// ---- SWAP checks ----
+K.set({ group:'full', mode:'interval', durationMin:20, workSec:40, restSec:20 });
+K.start();
+vm.runInContext('advanceTo(W.blocks.findIndex(b => b.type === "work"), Date.now())', ctx);
+const idsBefore = vm.runInContext('JSON.stringify(W.blocks.filter(b => b.type === "work").map(b => b.ex.id))', ctx);
+const sidesBefore = vm.runInContext('JSON.stringify(W.blocks.map(b => b.side || null))', ctx);
+const curId = vm.runInContext('W.blocks[W.idx].ex.id', ctx);
+const curUni = vm.runInContext('!!W.blocks[W.idx].ex.unilateral', ctx);
+K.swap();
+const idsAfter = vm.runInContext('JSON.stringify(W.blocks.filter(b => b.type === "work").map(b => b.ex.id))', ctx);
+const sidesAfter = vm.runInContext('JSON.stringify(W.blocks.map(b => b.side || null))', ctx);
+const newId = vm.runInContext('W.blocks[W.idx].ex.id', ctx);
+const newUni = vm.runInContext('!!W.blocks[W.idx].ex.unilateral', ctx);
+const a = JSON.parse(idsBefore), b2 = JSON.parse(idsAfter);
+console.log('swap changed current:', curId, '->', newId, newId !== curId ? 'OK' : 'FAIL');
+console.log('unilateral shape kept:', curUni, '->', newUni, curUni === newUni ? 'OK' : 'FAIL');
+console.log('only the swapped id changed:', a.every((id, i) => id === b2[i] || id === curId) ? 'OK' : 'FAIL');
+console.log('changed count:', a.filter((id, i) => id !== b2[i]).length, '(1 = bilateral, 2 = unilateral pair)');
+console.log('sides untouched:', sidesBefore === sidesAfter ? 'OK' : 'FAIL');
+const stale = vm.runInContext('W.blocks.slice(W.idx).filter(x => x.type === "work" && x.ex.id === ' + JSON.stringify(curId) + ').length', ctx);
+console.log('no stale occurrences left:', stale === 0 ? 'OK' : 'FAIL');
+
+// swap button disabled outside work blocks
+vm.runInContext('onPhaseStart(W.blocks.find(x => x.type === "rest"))', ctx);
+console.log('swap disabled during rest:', els.get('#btn-swap').disabled === true ? 'OK' : 'FAIL');
+
+// ---- VOICE checks (mock has no speechSynthesis — must no-op, not crash) ----
+vm.runInContext('settings.voice = true; speak("Up next: curl")', ctx);
+vm.runInContext('stopSpeech()', ctx);
+console.log('speak()/stopSpeech() without TTS engine: no crash OK');
+vm.runInContext('finishWorkout(false)', ctx);
 console.log('ALL SMOKE CHECKS RAN');

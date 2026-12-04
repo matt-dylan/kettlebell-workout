@@ -371,13 +371,30 @@ function scheduleTransition(b) {
     if (nodes && nodes.length) pendingCue = { nodes, fireWallMs: b.endsAt };
   } catch (e) { /* audio unavailable */ }
 }
-function cancelScheduled() { dropPendingCue(true); } // pause/stop: silence whatever is coming up next
+function cancelScheduled() { dropPendingCue(true); stopSpeech(); } // pause/stop: silence whatever is coming up next
+
+// ---------------- voice (Web Speech TTS) ----------------
+function speak(text, warm) {
+  if (!settings.voice || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    if (warm) { // iOS unlocks TTS only from a user gesture — say an empty word at zero volume
+      const w = new SpeechSynthesisUtterance(''); w.volume = 0; window.speechSynthesis.speak(w); return;
+    }
+    window.speechSynthesis.cancel(); // never stack announcements
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  } catch (e) { /* TTS unavailable — bells still carry the workout */ }
+}
+function stopSpeech() {
+  try { if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+}
 
 // ---------------- settings & history ----------------
 const LS_SET = 'kb.settings.v1', LS_HIST = 'kb.history.v1';
 function loadLS(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 let settings = Object.assign(
-  { weightLb: 35, sound: true, haptics: true, group: 'full', durationMin: 30, workSec: 40, restSec: 20, level: 0, mode: 'interval' },
+  { weightLb: 35, sound: true, haptics: true, voice: true, group: 'full', durationMin: 30, workSec: 40, restSec: 20, level: 0, mode: 'interval' },
   loadLS(LS_SET) || {}
 );
 let history = Array.isArray(loadLS(LS_HIST)) ? loadLS(LS_HIST) : [];
@@ -623,6 +640,7 @@ function maybeOfferResume() {
 function startWorkout() {
   if (W) return;
   audio(); // unlock on user gesture
+  speak('', true); // warm up TTS inside the gesture (iOS requirement)
   const { blocks, T, emom } = buildSequence();
   W = {
     blocks: [{ type: 'ready', secs: READY_SECS }, ...blocks],
@@ -702,8 +720,37 @@ function setSideDisplay(side) {
   $('#side-letter').textContent = side || '';
 }
 
+// Replace the current exercise with a random different move from the same pool,
+// keeping the shape of the deal: unilateral moves swap for other unilateral moves,
+// and every future occurrence of the swapped id (L/R partner, EMOM repeats) follows.
+function swapCurrent() {
+  if (!W) return;
+  const b = W.blocks[W.idx];
+  if (!b || b.type !== 'work' || !b.ex) return;
+  const pool = poolFor(settings.group).filter((e) => e.id !== b.ex.id);
+  if (!pool.length) return;
+  const oldId = b.ex.id;
+  // unilateral ↔ unilateral, bilateral ↔ bilateral, so the L/R pairing rule of the deck always holds
+  let cands = b.ex.unilateral ? pool.filter((e) => e.unilateral) : pool.filter((e) => !e.unilateral);
+  if (!cands.length) cands = pool; // tiny pools: shape beats variety
+  // prefer a move that isn't already coming up later, to keep the workout feeling fresh
+  const futureIds = new Set();
+  for (let i = W.idx + 1; i < W.blocks.length; i++) { const x = W.blocks[i]; if (x.type === 'work' && x.ex) futureIds.add(x.ex.id); }
+  const fresh = cands.filter((e) => !futureIds.has(e.id));
+  if (fresh.length) cands = fresh;
+  const pick = cands[Math.floor(rand() * cands.length)];
+  for (let i = W.idx; i < W.blocks.length; i++) {
+    const x = W.blocks[i];
+    if (x.type === 'work' && x.ex && x.ex.id === oldId) x.ex = pick; // NOTE: compare against oldId, not b.ex — b.ex is replaced on the first pass
+  }
+  chime('ready'); buzz([60]); // "got it" confirmation over the swap
+  W.quiet = true; onPhaseStart(b); W.quiet = false; // repaint the card without the work-start buzz
+  saveWorkout();
+}
+
 function onPhaseStart(b) {
   const quiet = !!(W && W.quiet); // suppressed while repainting a restored workout
+  const swapBtn = $('#btn-swap'); if (swapBtn) swapBtn.disabled = b.type !== 'work'; // swap only makes sense mid-exercise
   const phaseEl = $('#phase-banner'), cd = $('#big-countdown');
   if (b.type === 'ready') {
     if (!quiet) { chime('ready'); buzz([60]); }
@@ -747,6 +794,7 @@ function onPhaseStart(b) {
       setSideDisplay(nw.side);
       W.animEx = nw.ex;
       setAnimatedExercise(nw.ex, nw.side);
+      if (!quiet) speak('Up next: ' + nw.ex.name + (nw.side ? ', ' + sideLabel(nw.side).toLowerCase() + ' side' : ''));
     } else {
       $('#ex-name').textContent = 'Rest';
       $('#ex-cue').textContent = 'Breathe. You’re almost done.';
@@ -1033,6 +1081,7 @@ function buildSetup() {
   $('#btn-stop').addEventListener('click', () => { if (W && confirm('Stop this workout?')) finishWorkout(false); });
   $('#btn-skip').addEventListener('click', () => skipForward());
   $('#btn-redo').addEventListener('click', () => redoPrevious());
+  $('#btn-swap').addEventListener('click', () => swapCurrent());
 
   // belt-and-braces: flush the live session on every way a page can go away
   window.addEventListener('pagehide', saveWorkout);
@@ -1042,8 +1091,9 @@ function buildSetup() {
   $('#btn-sound-toggle').addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); syncSoundUI(); });
 
   // toggles
-  const os = $('#opt-sound'), oh = $('#opt-haptics');
+  const os = $('#opt-sound'), oh = $('#opt-haptics'), ov = $('#opt-voice');
   os.checked = !!settings.sound; oh.checked = !!settings.haptics;
+  if (ov) { ov.checked = settings.voice !== false; ov.addEventListener('change', () => { settings.voice = ov.checked; saveSettings(); if (!ov.checked) stopSpeech(); }); };
   os.addEventListener('change', () => { settings.sound = os.checked; saveSettings(); syncSoundUI(); });
   oh.addEventListener('change', () => { settings.haptics = oh.checked; saveSettings(); });
 
@@ -1172,6 +1222,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state: () => W ? { idx: W.idx, paused: W.paused } : null,
     skip: () => skipForward(),
     redo: () => redoPrevious(),
+    swap: () => swapCurrent(),
     saved: () => loadWorkoutSave(),
     log: []
   };

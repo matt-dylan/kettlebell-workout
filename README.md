@@ -16,10 +16,12 @@ An installable PWA for auto-run, randomized kettlebell interval workouts. Pick a
 - **Sound cues (Web Audio):** bright ding-ding when work starts, low bong for rest, **beeps at 3…2…1** before every transition (each EMOM move slice too), one long steady beep when the workout is done — no audio files needed; mute toggle included
 - **Animated exercise figures:** every move is a hand-built vector figure with two or three keyframes that the app morphs between while you work, shown from **two angles at once** (side + front) so the movement reads clearly, plus motion arrows and a coaching cue. One-arm moves show a big **L / R** badge — and the other side always follows immediately so both arms get worked.
 - **"Up next" during rest:** the whole exercise card switches to your *next* move (name, figure, L/R) on every rest period so you can set up before the bell rings; a small "Next" preview stays visible during work blocks too
+- **Voice announcements:** during each rest the app *speaks* your upcoming exercise ("Up next: Clean & Press, left side") using the device's built-in text-to-speech — toggleable under settings
 - **Always different:** exercises are dealt from a shuffled deck each session (no repeats until the whole pool cycles)
+- **Swap:** mid-exercise, tap **Swap** to trade the current move for a random different one from the same pool — its L/R partner and any EMOM repeats follow, and unilateral moves always swap for other unilateral moves so the pairing stays intact
 - **Repeat last workout:** one tap re-runs your most recent session's exact setup (group, mode, duration, work/rest)
 - **Finish summary:** minutes, exercises, and your current day-streak when a workout ends — plus a streak card on the History tab
-- **Pause & resume** (figure animation freezes and resumes in place), stop with confirmation, screen wake-lock while running
+- **Pause & resume** (figure animation freezes and resumes in place), stop with confirmation, screen wake-lock while running; pausing silences any pending voice announcement
 - **Workout history** stored locally on your device (sessions, time, completion)
 - **Offline-first:** service worker caches everything — works in the gym with no signal
 - **Kettlebell weight** shown on-screen and selectable in settings

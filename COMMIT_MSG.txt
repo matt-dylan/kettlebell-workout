@@ -1,0 +1,43 @@
+Add skip/redo controls, crash-resilient workout resume; rigid-bone pose engine
+
+Workout controls
+- Skip: jumps forward to the next rest period; from a rest (or GET READY) it
+  skips straight into the next exercise instead.
+- Redo: walks back to the previous exercise and enters on the rest that
+  precedes it, so it replays. For a unilateral pair this correctly lands on
+  the other side (press L -> rest -> press R).
+- Control bar wraps to a 2x2 grid so four buttons stay tappable on a phone.
+
+Resume after a lost session
+A refresh or an OS memory kill used to wipe the whole workout. The live
+session now mirrors to localStorage every 2s, on every block change, on
+pause, on pagehide and on tab-hide. On reload the setup screen offers
+Resume / Discard and restores paused with the seconds still on the clock.
+Blocks are stored by exercise id and re-resolved on load, so a save that
+outlived an exercise removal is discarded rather than crashing. The save is
+cleared on finish and on stop.
+
+Bug fixes
+- renderPair was called without `now` in the Gear exercise library and in both
+  "up next" previews, so arrowSvg emitted stroke-dashoffset="NaN". Cosmetic in
+  practice (the CSS kbdash animation overrides that attribute) but wrong.
+- verify-anim.mjs sliced the engine from `function lerpPose`, excluding the
+  arcLimb helper lerpPose depends on. The script threw on load and exited 0
+  with no output, which read as a pass - so the rigidity checks below had
+  never actually run. Slice corrected; the script now exercises real code.
+
+Pose engine
+Limbs are rigid: bones swing about their parent joint at authored length
+instead of lerping joint coordinates, which had collapsed limbs to a point
+mid-rep (press upper arm 21px -> 1px) and then re-inflated them.
+
+Verification
+- test-skip.mjs drives the shipped functions in a vm against a DOM mock
+  (not a re-implementation) and covers skip, redo and the save/load round
+  trip, including stale-id rejection.
+- verify-anim.mjs passes with the corrected slice; measure.mjs reports no
+  bone drift beyond 18% across a full cycle.
+
+Not verified: the figures have not been checked by eye against the real
+exercises. No browser binary is available in this environment and raster.py
+is still broken, so side/front visual correctness remains unconfirmed.

@@ -5,7 +5,7 @@
  * is written through to it. Bumping CACHE on any app-code deploy purges
  * the old cache on activate.
  */
-const CACHE = 'kb-cache-v13';
+const CACHE = 'kb-cache-v14';
 const SHELL = [
   './',
   './index.html',
