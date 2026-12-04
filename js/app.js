@@ -717,7 +717,6 @@ function setSideDisplay(side) {
   const badge = $('#ex-side');
   badge.textContent = sideLabel(side);
   badge.style.display = side ? '' : 'none';
-  $('#side-letter').textContent = side || '';
 }
 
 // Replace the current exercise with a random different move from the same pool,
