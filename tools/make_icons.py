@@ -19,8 +19,8 @@ def kb_master(size=512, cy_offset=0.0, tile=True):
     # slate rounded-tile with a subtle vertical gradient
     grad = Image.new('RGBA', (size, size), (0, 0, 0, 0))
     gd = ImageDraw.Draw(grad)
-    top_rgb = (19, 26, 58, 255)
-    bot_rgb = (11, 16, 38, 255)
+    top_rgb = (36, 29, 16, 255)
+    bot_rgb = (18, 14, 8, 255)
     for y in range(size):
         u = y / (size - 1)
         r = int(top_rgb[0] + (bot_rgb[0] - top_rgb[0]) * u)
@@ -41,22 +41,22 @@ def kb_master(size=512, cy_offset=0.0, tile=True):
     bot = cy - 24 * s
     top = bot - 148 * s
     band = 30 * s
-    d.arc([cx - hw, top, cx + hw, bot], start=180, end=360, fill=(156, 179, 249, 255), width=int(band))
+    d.arc([cx - hw, top, cx + hw, bot], start=180, end=360, fill=(251, 191, 36, 255), width=int(band))
 
     # bell body (drawn over the handle tips)
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(156, 179, 249, 255))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(251, 191, 36, 255))
 
     # handle inner shadow line
-    d.arc([cx - hw, top, cx + hw, bot], start=200, end=340, fill=(109, 135, 224, 255), width=int(9 * s))
+    d.arc([cx - hw, top, cx + hw, bot], start=200, end=340, fill=(180, 120, 12, 255), width=int(9 * s))
 
     # rim light along the top edge of the bell
     d.arc([cx - r * 0.82, cy - r * 0.92, cx + r * 0.82, cy + r * 0.08], start=205, end=335,
-          fill=(219, 228, 254, 255), width=int(10 * s))
+          fill=(253, 230, 138, 255), width=int(10 * s))
 
     # highlight
     hr = 20 * s
     d.ellipse([cx - r * 0.42 - hr, cy - r * 0.40 - hr, cx - r * 0.42 + hr, cy - r * 0.40 + hr],
-              fill=(235, 240, 255, 255))
+              fill=(255, 246, 214, 255))
 
     # soft floor shadow under the bell (clipped to the tile)
     floor = Image.new('RGBA', (size, size), (0, 0, 0, 0))
@@ -74,13 +74,13 @@ m.resize((192, 192), Image.LANCZOS).save(os.path.join(OUT, 'icon-192.png'))
 
 # maskable: full-bleed, opaque, glyph centered in the safe zone
 mm = kb_master(512, cy_offset=-40.0, tile=False)
-bg = Image.new('RGBA', (512, 512), (13, 18, 38, 255))
+bg = Image.new('RGBA', (512, 512), (20, 17, 12, 255))
 mask = Image.new('L', (512, 512), 255)
 mm = Image.composite(mm, bg, mask)
 mm.save(os.path.join(OUT, 'icon-maskable-512.png'))
 
 # apple-touch-icon: opaque tile, no transparent margins
-apple = Image.new('RGBA', (180, 180), (13, 18, 38, 255))
+apple = Image.new('RGBA', (180, 180), (20, 17, 12, 255))
 scaled = m.resize((180, 180), Image.LANCZOS)
 apple.paste(scaled, (0, 0), scaled)
 apple.convert('RGB').save(os.path.join(OUT, 'apple-touch-icon.png'))
