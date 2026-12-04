@@ -617,9 +617,3 @@ const GROUPS = [
   { id: 'core', label: 'Core' }
 ];
 
-const LEVELS = [
-  { id: 0, label: 'All levels' },
-  { id: 1, label: 'Beginner' },
-  { id: 2, label: 'Intermediate' },
-  { id: 3, label: 'Advanced' }
-];

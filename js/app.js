@@ -386,11 +386,9 @@ function saveHistory() { try { localStorage.setItem(LS_HIST, JSON.stringify(hist
 
 // ---------------- workout generation ----------------
 const READY_SECS = 5;
-function poolFor(group, level) {
+function poolFor(group) {
   // Full Body = a mix of EVERYTHING (all tagged full-body moves plus everything else)
-  let p = group === 'full' ? EXERCISES.slice() : EXERCISES.filter((e) => e.groups.includes(group));
-  if (level > 0) { const f = p.filter((e) => e.level <= level); if (f.length >= 3) p = f; }
-  return p;
+  return group === 'full' ? EXERCISES.slice() : EXERCISES.filter((e) => e.groups.includes(group));
 }
 function roundCount(T, w, r) { return Math.max(1, Math.floor((T + r) / (w + r))); }
 
@@ -464,7 +462,7 @@ function emomPlan(workSec) {
 }
 
 function buildSequence() {
-  const pool = poolFor(settings.group, settings.level);
+  const pool = poolFor(settings.group);
 
   // --- EMOM: same set of moves every minute; leftover seconds in each minute are rest ---
   if (settings.mode === 'emom') {
@@ -918,7 +916,6 @@ function syncChips() {
     ['#duration-chips', String(settings.durationMin)],
     ['#work-chips', String(settings.workSec)],
     ['#rest-chips', String(settings.restSec)],
-    ['#level-chips', String(settings.level)],
     ['#weight-chips', String(settings.weightLb)]
   ];
   groups.forEach(([sel, val]) => {
@@ -952,7 +949,6 @@ function buildSetup() {
 
   buildChips('work-chips', [20, 30, 40, 60].map((v) => ({ label: v + 's', value: v })), 'workSec', { custom: { min: 5, max: 300 }, small: true });
   buildChips('rest-chips', [10, 15, 20, 30, 45, 60].map((v) => ({ label: v + 's', value: v })), 'restSec', { custom: { min: 5, max: 300 }, small: true });
-  buildChips('level-chips', LEVELS.map((l) => ({ label: l.label, value: l.id })), 'level', { small: true });
 
   // mode chips (Interval vs EMOM); extra listener keeps work/rest rows in sync
   buildChips('mode-chips', [{ label: 'Interval', value: 'interval' },  { label: 'EMOM', value: 'emom' }], 'mode', { small: true });
@@ -1020,7 +1016,7 @@ function syncSoundUI() {
 }
 
 function refreshSummary() {
-  const pool = poolFor(settings.group, settings.level).length;
+  const pool = poolFor(settings.group).length;
   const gl = (GROUPS.find((g) => g.id === settings.group) || {}).label;
   if (settings.mode === 'emom') {
     const M = Math.max(1, Math.round(settings.durationMin));
