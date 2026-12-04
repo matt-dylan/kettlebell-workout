@@ -8,6 +8,14 @@ Library/
 unsloth-tmp/
 httpd.log
 httpd.pid
+server.log
+m.txt
+__pycache__/
+
+# these re-implemented the OLD linear pose math instead of calling the shipped
+# engine, so their numbers were misleading — kept out of the repo on purpose
+diag.py
+diag2.py
 blocks.txt
 dbg.mjs
 dbg2.mjs
@@ -17,8 +25,6 @@ fixcommas.py
 fixcommas2.py
 meta.mjs
 patch2.py
-render.mjs
 render.mjs.bak
-verify-anim.mjs
 verify-debug.mjs
 verify-report.txt

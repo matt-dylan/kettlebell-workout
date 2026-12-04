@@ -124,17 +124,40 @@ function renderPair(sideFrame, frontFrame, ex, mirror, now, repPhase, sideGhosts
 }
 
 // ---------------- pose animation (keyframe morphing) ----------------
+// Limbs are rigid: a bone swings about its parent joint, it never stretches.
+// Lerping joint coords directly slides the elbow/knee straight across the
+// shoulder/hip, so the limb collapses to nothing halfway through a rep and then
+// inflates again (the "rubber arm" — up to 95% of a bone's length vanishing for
+// a few frames). Rotating about the parent instead keeps every bone exactly its
+// authored length at every u, and still lands precisely on both keyframes.
+function arcLimb(a, b, u) {
+  const LA = asLimbs(a), LB = asLimbs(b);
+  return LA.map((pts, li) => {
+    const src = LB[li] || pts;
+    const out = pts.slice();
+    out[0] = pts[0] + (src[0] - pts[0]) * u;   // root joint (shoulder/hip) still tracks
+    out[1] = pts[1] + (src[1] - pts[1]) * u;
+    for (let i = 2; i < pts.length && i < src.length; i += 2) {
+      const px = out[i - 2], py = out[i - 1]; // parent joint, already resolved
+      const ra = Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
+      const rb = Math.hypot(src[i] - src[i - 2], src[i + 1] - src[i - 1]);
+      if (ra < 1e-3 && rb < 1e-3) continue;   // degenerate bone: leave it alone
+      const L = ra + (rb - ra) * u;
+      const a1 = Math.atan2(pts[i + 1] - pts[i - 1], pts[i] - pts[i - 2]);
+      const b1 = Math.atan2(src[i + 1] - src[i - 1], src[i] - src[i - 2]);
+      let d = b1 - a1;
+      while (d > Math.PI) d -= 2 * Math.PI;   // sweep the short way round
+      while (d < -Math.PI) d += 2 * Math.PI;
+      const ang = a1 + d * u;
+      out[i] = px + L * Math.cos(ang);
+      out[i + 1] = py + L * Math.sin(ang);
+    }
+    return out;
+  });
+}
 function lerpPose(A, B, u) {
   const L = (p1, p2) => [p1[0] + (p2[0] - p1[0]) * u, p1[1] + (p2[1] - p1[1]) * u];
-  const limbL = (a, b) => { // flat joint coords, lerp by index; accepts nested or bare-flat lists
-    const A = asLimbs(a), B = asLimbs(b);
-    return A.map((limbPts, li) => {
-      const src = B[li] || limbPts;
-      const out = [];
-      for (let i = 0; i < limbPts.length && i < src.length; i++) out.push(limbPts[i] + (src[i] - limbPts[i]) * u);
-      return out;
-    });
-  };
+  const limbL = (a, b) => arcLimb(a, b, u); // rigid bones, not rubber ones
   return {
     head: L(A.head, B.head),
     spine: [L(A.spine[0], B.spine[0]), L(A.spine[1], B.spine[1])],
@@ -157,18 +180,98 @@ function pathU(frames, now, ex) {
   const t = ((now - anim.t0) % cyc + cyc) % cyc;
   let p = t / seg;                      // linear path position, 0 .. 2(n-1)
   if (p > n - 1) p = 2 * (n - 1) - p;   // ping-pong: A ... last -> A
-  return p;                             // no easing — uniform speed, no holds
+  // Real reps are not metronomes. A light sinusoidal warp eases the bell out of
+  // the bottom and lets it settle at the top (~2:1 fast-to-slow) while the
+  // middle of the rep keeps moving. Velocity never reaches zero, so there is
+  // still no dwell or freeze at the turnarounds.
+  const q = p / (n - 1);                             // 0..1 along the path
+  const a = 0.3;
+  return (q - a * Math.sin(2 * Math.PI * q) / (2 * Math.PI)) * (n - 1);
+}
+// The bell is carried, not flown. When a hand is on the bell at both ends of a
+// keyframe pair, the bell rides in that hand: we track the wrist and the
+// hand->bell offset instead of lerping the bell across the screen on a chord.
+// Without this, an arcing arm (arcLimb) would drag the bell off the fingers.
+function gripSlot(A, B, slot) {
+  if (!A.kb || !B.kb) return null;
+  const at = (f) => {
+    const ls = asLimbs(slot ? f.armsB : f.armsF);
+    if (!ls.length) return null;
+    const e = ls[0], w = [e[e.length - 2], e[e.length - 1]];
+    const d = Math.hypot(w[0] - f.kb[0], w[1] - f.kb[1]);
+    return d <= 20 ? { w, off: [f.kb[0] - w[0], f.kb[1] - w[1]] } : null;
+  };
+  const a = at(A), b = at(B);
+  return a && b ? { aw: a.w, ao: a.off, bw: b.w, bo: b.off } : null;
+}
+function seatBell(f, g, u) {
+  if (!g) return f;
+  const L = (p1, p2) => p1 + (p2 - p1) * u;
+  f.kb = [L(g.aw[0], g.bw[0]) + L(g.ao[0], g.bo[0]), L(g.aw[1], g.bw[1]) + L(g.ao[1], g.bo[1])];
+  return f;
 }
 function frameAt(frames, now, ex) {
   const n = frames.length;
   if (n < 2) return frames[0];
   const s = pathU(frames, now, ex);     // fractional keyframe index 0..n-1
   const i = Math.min(n - 2, Math.floor(s));
-  return lerpPose(frames[i], frames[i + 1], s - i);
+  const u = s - i, A = frames[i], B = frames[i + 1];
+  return seatBell(lerpPose(A, B, u), gripSlot(A, B, 0) || gripSlot(A, B, 1), u);
 }
 // Fractional keyframe position (0..n-1, ping-ponged) in 0..1 — used to place
 // the arrow comet in the same phase as the motion.
 function frameU(frames, now, ex) { return pathU(frames, now, ex) / (frames.length - 1); }
+
+// Authored keyframes drift: the same forearm is 4.5px long in one pose and 22px
+// in the next, so the limb visibly pumps while it moves. Snap grossly off bones
+// to the median length that limb holds across the exercise, swinging the joint
+// about its parent so the pose keeps its shape. Mild variation is left alone on
+// purpose — a few percent reads as foreshortening, not as an error.
+function rigidify(ex) {
+  const LIMBS = ['armsF', 'armsB', 'legsF', 'legsB'];
+  const views = ex.posesFront ? [ex.poses, ex.posesFront] : [ex.poses];
+  const median = (v) => { const s = v.slice().sort((a, b) => a - b); return s[s.length >> 1]; };
+  for (const frames of views) {
+    // 1. what length does each bone *want* to be?
+    const want = {};
+    for (const f of frames) for (const k of LIMBS) for (const limb of asLimbs(f[k]))
+      for (let i = 2; i + 1 < limb.length; i += 2) {
+        const key = k + i, L = Math.hypot(limb[i] - limb[i - 2], limb[i + 1] - limb[i - 1]);
+        (want[key] = want[key] || []).push(L);
+      }
+    const target = {};
+    for (const key in want) target[key] = median(want[key]);
+    // 2. remember which hand is carrying the bell, so the fix cannot drop it
+    const grips = [];
+    for (const f of frames) {
+      if (!f.kb) continue;
+      let best = null;
+      for (const k of ['armsF', 'armsB']) for (const limb of asLimbs(f[k])) {
+        const wx = limb[limb.length - 2], wy = limb[limb.length - 1];
+        const d = Math.hypot(wx - f.kb[0], wy - f.kb[1]);
+        if (d <= 14 && (!best || d < best.d)) best = { d, limb, wx, wy, ox: f.kb[0] - wx, oy: f.kb[1] - wy };
+      }
+      if (best) grips.push({ f, g: best });
+    }
+    // 3. rescale the outliers in place, pivoting on the parent joint
+    for (const f of frames) for (const k of LIMBS) for (const limb of asLimbs(f[k]))
+      for (let i = 2; i + 1 < limb.length; i += 2) {
+        const T = target[k + i];
+        const dx = limb[i] - limb[i - 2], dy = limb[i + 1] - limb[i - 1];
+        const L = Math.hypot(dx, dy);
+        if (!T || L < 1e-3 || (L > 0.87 * T && L < 1.15 * T)) continue;
+        limb[i] = limb[i - 2] + dx * (T / L);
+        limb[i + 1] = limb[i - 1] + dy * (T / L);
+      }
+    // 4. put the bell back in the hand that was holding it
+    for (const { f, g } of grips) {
+      const n = g.limb;
+      f.kb = [n[n.length - 2] + g.ox, n[n.length - 1] + g.oy];
+    }
+  }
+}
+for (const ex of EXERCISES) rigidify(ex);
+
 const anim = { ex: null, side: null, t0: 0 };
 function setAnimatedExercise(ex, side) {
   if (anim.ex !== ex || anim.side !== side) { anim.ex = ex; anim.side = side; anim.t0 = performance.now(); }
@@ -423,6 +526,102 @@ function fmtClock(secs) {
   return m + ':' + String(s).padStart(2, '0');
 }
 
+// ---------------- in-progress workout persistence ----------------
+// A refresh, an OS memory kill or a closed tab used to wipe the session. The
+// live workout is mirrored into localStorage so it can be picked up again.
+// Blocks hold references to EXERCISES objects, so they are stored by id and
+// re-resolved on load (a save that outlived an exercise removal is discarded).
+const WSAVE_KEY = 'kb-active-workout-v1';
+
+function saveWorkout() {
+  if (!W) return;
+  try {
+    const b = W.blocks[W.idx];
+    const remain = b ? Math.max(0, (W.paused ? W.frozenRemain : (b.endsAt - Date.now()) / 1000)) : 0;
+    const payload = {
+      v: 1, savedAt: Date.now(), idx: W.idx, doneCount: W.doneCount, T: W.T,
+      emomMeta: W.emomMeta || null, frozenRemain: remain,
+      blocks: W.blocks.map((x) => ({
+        type: x.type, secs: x.secs,
+        exId: x.ex ? x.ex.id : null, side: x.side || null,
+        minute: x.minute, slot: x.slot
+      }))
+    };
+    localStorage.setItem(WSAVE_KEY, JSON.stringify(payload));
+  } catch (e) { /* storage full / private mode — never break the workout */ }
+}
+
+function clearWorkoutSave() {
+  try { localStorage.removeItem(WSAVE_KEY); } catch (e) {}
+}
+
+function loadWorkoutSave() {
+  try {
+    const raw = localStorage.getItem(WSAVE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || s.v !== 1 || !Array.isArray(s.blocks) || !s.blocks.length) return null;
+    const blocks = s.blocks.map((x) => {
+      const out = { type: x.type, secs: x.secs, minute: x.minute, slot: x.slot, side: x.side || null, ex: null };
+      if (x.exId) {
+        const ex = EXERCISES.find((e) => e.id === x.exId);
+        if (!ex) return null; // stale save references a removed exercise
+        out.ex = ex;
+      } else if (x.type === 'work') return null; // a work block must have an exercise
+      return out;
+    });
+    if (blocks.some((x) => x === null)) return null;
+    s.blocks = blocks;
+    s.idx = Math.max(0, Math.min(s.idx, blocks.length - 1));
+    s.frozenRemain = Math.max(0, s.frozenRemain || 0);
+    return s;
+  } catch (e) { return null; }
+}
+
+function resumeWorkout(s) {
+  audio(); // unlock on the user gesture that tapped Resume
+  W = {
+    blocks: s.blocks, T: s.T, idx: -1, paused: false,
+    frozenRemain: 0, doneCount: s.doneCount || 0, emomMeta: s.emomMeta || null
+  };
+  document.body.dataset.screen = 'workout';
+  showScreen('screen-workout');
+  acquireWake();
+  // Come back PAUSED on the block you left, with the seconds that were on the
+  // clock. Dropping you mid-rep after an unknown gap would be worse than a tap.
+  W.idx = s.idx;
+  const b = W.blocks[W.idx];
+  W.quiet = true;
+  onPhaseStart(b); // repaint name/figure/side without firing chimes
+  W.quiet = false;
+  cancelScheduled();
+  W.paused = true;
+  W.frozenRemain = s.frozenRemain;
+  W.pauseAt = Date.now();
+  b.endsAt = Date.now() + s.frozenRemain * 1000;
+  $('#btn-pause').textContent = 'Resume';
+  $('#big-countdown').textContent = fmtClock(s.frozenRemain);
+  saveWorkout();
+}
+
+function maybeOfferResume() {
+  const card = $('#resume-card');
+  if (!card) return;
+  const s = loadWorkoutSave();
+  if (!s) { card.style.display = 'none'; return; }
+  const total = s.blocks.filter((x) => x.type === 'work').length;
+  const done = s.doneCount || 0;
+  let remain = s.frozenRemain;
+  for (let i = s.idx; i < s.blocks.length; i++) remain += (i > s.idx ? s.blocks[i].secs : 0);
+  const mins = Math.round(remain / 60);
+  $('#resume-info').textContent =
+    `You were on exercise ${Math.min(done + 1, total)} of ${total}, about ${mins} min left. ` +
+    `Resume picks up paused so you can get set first.`;
+  card.style.display = '';
+  $('#btn-resume').onclick = () => { resumeWorkout(s); card.style.display = 'none'; };
+  $('#btn-discard').onclick = () => { clearWorkoutSave(); card.style.display = 'none'; };
+}
+
 function startWorkout() {
   if (W) return;
   audio(); // unlock on user gesture
@@ -444,6 +643,46 @@ function advanceTo(i, now) {
   W.lastBeep = 0; W.lastTick = null;
   onPhaseStart(b);
   scheduleTransition(b); // the sound for THIS block's end is armed now, fires exactly on time
+  saveWorkout();
+}
+
+// ---------------- skip / redo ----------------
+// Both leave the block structure untouched — they only move the playhead, so the
+// remaining sequence still ends on its pre-scheduled finisher chime.
+function jumpToBlock(i, opts) {
+  if (!W || i < 0 || i >= W.blocks.length) return;
+  // leaving paused: the new block should run, so clear the paused state first
+  if (W.paused) { W.paused = false; $('#btn-pause').textContent = 'Pause'; }
+  cancelScheduled();
+  advanceTo(i, Date.now());
+  if (opts && opts.keepPaused) { /* reserved */ }
+}
+
+// Skip: jump forward to the next REST period. When you are already resting,
+// skipping the rest is the useful move, so it jumps to the next exercise.
+function skipForward() {
+  if (!W) return;
+  const from = W.idx, b = W.blocks[from];
+  let target = -1;
+  if (b && (b.type === 'rest' || b.type === 'ready')) {
+    target = from + 1; // resting (or counting down) → skip straight into the next exercise
+  } else {
+    for (let i = from + 1; i < W.blocks.length; i++) if (W.blocks[i].type === 'rest') { target = i; break; }
+    if (target < 0) target = W.blocks.length - 1; // no rest left — jump to the final block
+  }
+  if (target >= 0 && target < W.blocks.length) jumpToBlock(target);
+}
+
+// Redo: go back to the PREVIOUS exercise, entering on the rest period that
+// precedes it so you get a breather and then it runs again.
+function redoPrevious() {
+  if (!W) return;
+  let prevWork = -1;
+  for (let i = W.idx - 1; i >= 1; i--) if (W.blocks[i].type === 'work') { prevWork = i; break; }
+  if (prevWork < 0) return;
+  // the rest block immediately before that exercise, if there is one
+  const target = prevWork > 0 && W.blocks[prevWork - 1].type === 'rest' ? prevWork - 1 : prevWork;
+  jumpToBlock(target);
 }
 
 function nextWorkBlock(fromIdx) {
@@ -460,9 +699,10 @@ function setSideDisplay(side) {
 }
 
 function onPhaseStart(b) {
+  const quiet = !!(W && W.quiet); // suppressed while repainting a restored workout
   const phaseEl = $('#phase-banner'), cd = $('#big-countdown');
   if (b.type === 'ready') {
-    chime('ready'); buzz([60]);
+    if (!quiet) { chime('ready'); buzz([60]); }
     phaseEl.textContent = 'GET READY'; phaseEl.className = 'phase-banner rest';
     cd.classList.remove('rest-mode');
     const first = nextWorkBlock(1);
@@ -473,7 +713,7 @@ function onPhaseStart(b) {
     if (W.animEx) setAnimatedExercise(first.ex, first.side);
     $('#ex-index').textContent = '';
   } else if (b.type === 'work') {
-    buzz([90]); // work ding pre-scheduled at the exact boundary
+    if (!quiet) buzz([90]); // work ding pre-scheduled at the exact boundary
     phaseEl.textContent = b.emom ? 'EMOM' : 'WORK'; phaseEl.className = 'phase-banner work';
     cd.classList.remove('rest-mode');
     const totalWork = W.blocks.filter((x) => x.type === 'work').length;
@@ -486,7 +726,7 @@ function onPhaseStart(b) {
     setAnimatedExercise(b.ex, b.side);
     document.title = `${b.secs}s · ${b.ex.name}${b.side ? ' (' + b.side + ')' : ''} — Kettlebell`;
   } else { // rest → show the NEXT exercise big so you can get ready
-    buzz([45, 40, 45]); // rest bong pre-scheduled at the exact boundary
+    if (!quiet) buzz([45, 40, 45]); // rest bong pre-scheduled at the exact boundary
     phaseEl.textContent = 'REST'; phaseEl.className = 'phase-banner rest';
     cd.classList.add('rest-mode');
     const nw = W.blocks[W.idx + 1]; // the next block is always an upcoming work block
@@ -516,13 +756,13 @@ function onPhaseStart(b) {
   const nw2 = b.type === 'rest' ? null : nextWorkBlock(W.idx + 1);
   if (nw2 && nw2.type === 'work') {
     $('#next-name').textContent = nw2.ex.name + (nw2.side ? ' (' + nw2.side + ')' : '');
-    $('#next-art').innerHTML = renderPair(nw2.ex.poses[0], nw2.ex.posesFront ? nw2.ex.posesFront[0] : null, nw2.ex);
+    $('#next-art').innerHTML = renderPair(nw2.ex.poses[0], nw2.ex.posesFront ? nw2.ex.posesFront[0] : null, nw2.ex, false, 0);
     $('#next-card').style.display = '';
   } else {
     if (b.type === 'ready') {
       const f = nextWorkBlock(1);
       $('#next-card').style.display = '';
-      if (f) { $('#next-name').textContent = f.ex.name + (f.side ? ' (' + f.side + ')' : ''); $('#next-art').innerHTML = renderPair(f.ex.poses[0], f.ex.posesFront ? f.ex.posesFront[0] : null, f.ex); }
+      if (f) { $('#next-name').textContent = f.ex.name + (f.side ? ' (' + f.side + ')' : ''); $('#next-art').innerHTML = renderPair(f.ex.poses[0], f.ex.posesFront ? f.ex.posesFront[0] : null, f.ex, false, 0); }
     } else {
       $('#next-card').style.display = 'none';
       $('#next-name').textContent = '';
@@ -553,6 +793,9 @@ function tick() {
   $('#session-progress').style.width = Math.min(100, (pos / total) * 100).toFixed(2) + '%';
   $('#time-remaining').textContent = fmtClock(Math.max(0, (total - pos)));
 
+  // mirror progress to storage every 2s so a crash/refresh can't lose the session
+  if (Date.now() - (W.lastSave || 0) > 2000) { W.lastSave = Date.now(); saveWorkout(); }
+
   if (remainMs <= 0) {
     if (b.type === 'work') W.doneCount++;
     if (W.idx >= W.blocks.length - 1) return finishWorkout(true);
@@ -570,6 +813,7 @@ function pauseToggle() {
     W.paused = false;
     btn.textContent = 'Pause';
     scheduleTransition(b); // re-arm the next cue against the new endsAt
+    saveWorkout();
   } else {
     const b = W.blocks[W.idx];
     W.frozenRemain = Math.max(0, b.endsAt - Date.now());
@@ -577,11 +821,13 @@ function pauseToggle() {
     W.paused = true;
     btn.textContent = 'Resume';
     cancelScheduled(); // silence anything armed while paused
+    saveWorkout();
   }
 }
 
 function finishWorkout(completed) {
   if (!W) return;
+  clearWorkoutSave(); // session ended — nothing to resume
   const entry = {
     ts: Date.now(),
     group: (GROUPS.find((g) => g.id === settings.group) || {}).label,
@@ -728,6 +974,12 @@ function buildSetup() {
   $('#btn-start').addEventListener('click', () => startWorkout());
   $('#btn-pause').addEventListener('click', pauseToggle);
   $('#btn-stop').addEventListener('click', () => { if (W && confirm('Stop this workout?')) finishWorkout(false); });
+  $('#btn-skip').addEventListener('click', () => skipForward());
+  $('#btn-redo').addEventListener('click', () => redoPrevious());
+
+  // belt-and-braces: flush the live session on every way a page can go away
+  window.addEventListener('pagehide', saveWorkout);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveWorkout(); });
   const muteBtn = $('#btn-mute-workout');
   muteBtn.addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); syncSoundUI(); });
   $('#btn-sound-toggle').addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); syncSoundUI(); });
@@ -825,7 +1077,7 @@ function renderPoseDebug() {
   closeBtn.addEventListener('click', () => wrap.remove());
   const grid = document.createElement('div');
   grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
-  grid.innerHTML = EXERCISES.map((e) => `<div style="background:#1e293b;border-radius:14px;padding:8px;width:calc(50% - 6px);min-width:170px">${renderPair(e.poses[0], e.posesFront ? e.posesFront[0] : null, e)}<div style="font-size:14px;font-weight:700;margin-top:4px">${e.name} <span style="opacity:.6">L${e.level}${e.unilateral ? ' · L/R' : ''}</span></div><div style="font-size:12px;color:#94a3b8;margin-top:2px;line-height:1.35">${e.cue}</div></div>`).join('');
+  grid.innerHTML = EXERCISES.map((e) => `<div style="background:#1e293b;border-radius:14px;padding:8px;width:calc(50% - 6px);min-width:170px">${renderPair(e.poses[0], e.posesFront ? e.posesFront[0] : null, e, false, 0)}<div style="font-size:14px;font-weight:700;margin-top:4px">${e.name} <span style="opacity:.6">L${e.level}${e.unilateral ? ' · L/R' : ''}</span></div><div style="font-size:12px;color:#94a3b8;margin-top:2px;line-height:1.35">${e.cue}</div></div>`).join('');
   wrap.appendChild(closeBtn);
   const h2 = document.createElement('h2');
   h2.textContent = 'All Exercises (' + EXERCISES.length + ')';
@@ -849,6 +1101,7 @@ document.addEventListener('DOMContentLoaded', () => {
   syncSoundUI();
   updateWeightChip();
   applyModeUI();
+  maybeOfferResume();
   requestAnimationFrame(animLoop); // pose animation driver (no-ops outside workouts)
   if (location.search.includes('poses')) renderPoseDebug();
   // debug hooks for automated testing
@@ -857,6 +1110,9 @@ document.addEventListener('DOMContentLoaded', () => {
     start: () => startWorkout(),
     stop: () => W && finishWorkout(false),
     state: () => W ? { idx: W.idx, paused: W.paused } : null,
+    skip: () => skipForward(),
+    redo: () => redoPrevious(),
+    saved: () => loadWorkoutSave(),
     log: []
   };
 });

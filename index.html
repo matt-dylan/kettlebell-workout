@@ -49,6 +49,16 @@
 
     <div id="workout-summary" class="summary-card">…</div>
 
+    <!-- shown when a workout was interrupted (refresh / crash) and can be resumed -->
+    <div id="resume-card" class="resume-card" style="display:none">
+      <b>Workout in progress</b>
+      <div id="resume-info" class="resume-info"></div>
+      <div class="resume-row">
+        <button id="btn-resume" class="start-btn">Resume</button>
+        <button id="btn-discard" class="danger-link">Discard</button>
+      </div>
+    </div>
+
     <button id="btn-start" class="start-btn">Start Workout</button>
   </div>
 </section>
@@ -87,6 +97,8 @@
   </div>
 
   <div class="workout-controls">
+    <button id="btn-skip" class="ctrl-btn">Skip</button>
+    <button id="btn-redo" class="ctrl-btn">Redo</button>
     <button id="btn-pause" class="ctrl-btn primary">Pause</button>
     <button id="btn-mute-workout" class="ctrl-btn">Mute</button>
   </div>

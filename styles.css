@@ -127,8 +127,15 @@ body {
 #next-name { flex: 1; font-weight: 700; font-size: 16px; }
 .next-art svg { width: 54px; height: auto; display: block; }
 
-.workout-controls { display: flex; gap: 12px; padding: 6px 18px calc(16px + env(safe-area-inset-bottom)); }
-.ctrl-btn { flex: 1; padding: 14px; border-radius: 14px; border: none; font-size: 16px; font-weight: 700; cursor: pointer; background: var(--panel); color: var(--ink); }
+.workout-controls { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 18px calc(16px + env(safe-area-inset-bottom)); }
+.ctrl-btn { flex: 1 1 calc(50% - 10px); padding: 14px 8px; border-radius: 14px; border: none; font-size: 16px; font-weight: 700; cursor: pointer; background: var(--panel); color: var(--ink); }
+
+/* interrupted-workout resume card (setup screen) */
+.resume-card { margin-top: 16px; background: var(--panel); border: 1px solid var(--cyan); border-radius: var(--radius); padding: 14px 16px; font-size: 15px; color: var(--ink); }
+.resume-info { color: var(--muted); font-size: 14px; line-height: 1.45; margin-top: 6px; }
+.resume-row { display: flex; gap: 10px; align-items: center; }
+.resume-row .start-btn { flex: 1; margin-top: 12px; padding: 14px; font-size: 17px; }
+.resume-row .danger-link { margin: 12px 0 0; flex: 0 0 auto; }
 .ctrl-btn.primary { background: linear-gradient(135deg, var(--amber), var(--amber-deep)); color: #1a1206; }
 .ctrl-btn.active { border: 2px solid var(--cyan); color: var(--cyan); }
 
