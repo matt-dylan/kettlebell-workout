@@ -11,7 +11,7 @@
   --green: #34d399;
   --red: #f87171;
   --work: #fbbf24;
-  --rest: #38bdf8;
+  --rest: #f8fafc;
   --radius: 16px;
 }
 
@@ -33,7 +33,7 @@ body {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(12px + env(safe-area-inset-top)) 18px 12px;
-  background: rgba(15, 23, 42, .92); backdrop-filter: blur(8px);
+  background: rgba(20, 17, 12, .92); backdrop-filter: blur(8px);
 }
 .brand { font-weight: 800; font-size: 17px; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
 .bell-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(251, 191, 36, .7); display: inline-block; }
@@ -92,7 +92,7 @@ body {
   font-weight: 800; letter-spacing: 3px; font-size: 14px;
 }
 .phase-banner.work { background: rgba(251, 191, 36, .16); color: var(--work); }
-.phase-banner.rest { background: rgba(56, 189, 248, .16); color: var(--rest); }
+.phase-banner.rest { background: rgba(248, 250, 252, .14); color: var(--rest); }
 
 .countdown { text-align: center; font-size: clamp(72px, 20vw, 110px); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .countdown.rest-mode { color: var(--rest); }
@@ -188,7 +188,7 @@ body {
 /* ---------- tab bar ---------- */
 #tabbar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
-  display: flex; background: rgba(15, 23, 42, .97); backdrop-filter: blur(8px);
+  display: flex; background: rgba(20, 17, 12, .97); backdrop-filter: blur(8px);
   border-top: 1px solid #33291a; padding-bottom: env(safe-area-inset-bottom);
 }
 #tabbar button { flex: 1; background: none; border: none; color: var(--muted); padding: 10px 0 8px; cursor: pointer; font-size: 20px; display: flex; flex-direction: column; align-items: center; gap: 3px; }

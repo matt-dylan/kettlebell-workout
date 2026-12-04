@@ -20,7 +20,7 @@ function shuffle(arr) {
 
 // ---------------- SVG pose renderer ----------------
 const GROUND = 164, HEAD_R = 9, KB_R = 13;
-const INK = '#f8fafc', AMBER = '#fbbf24', CYAN = '#38bdf8';
+const INK = '#f8fafc', AMBER = '#fbbf24', CYAN = '#f8fafc'; // CYAN kept as a name; arrows now draw in white/ink
 
 function asLimbs(v) { // accept both [[x,y,...]] (v2) and [x,y,...] (v3 bare flat) limb lists
   if (!v || !v.length) return [];
