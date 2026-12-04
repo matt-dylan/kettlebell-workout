@@ -33,3 +33,6 @@ audit_ex.mjs
 grid.log
 sheet.log
 studio_exec_*.py
+# local gh/git config created by gh auth inside repo dir
+.config/
+.gitconfig
