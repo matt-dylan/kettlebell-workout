@@ -27,7 +27,7 @@ An installable PWA for auto-run, randomized kettlebell interval workouts. Pick a
 - **Offline-first:** service worker caches everything — works in the gym with no signal
 - **Kettlebell weight** shown on-screen and selectable in settings
 
-![all exercises](docs/exercises-contact-v4.png)
+![all exercises](docs/exercises-contact.png)
 
 ## Run it locally
 
