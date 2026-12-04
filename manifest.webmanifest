@@ -1,12 +1,12 @@
 {
-  "name": "Kettlebell Workouts",
-  "short_name": "Kettlebell",
+  "name": "Swift Swing",
+  "short_name": "Swift Swing",
   "description": "Auto-run randomized kettlebell interval workouts with visual exercise guides and bell cues.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#0d1226",
+  "theme_color": "#0d1226",
   "icons": [
     {
       "src": "icons/icon-192.png",

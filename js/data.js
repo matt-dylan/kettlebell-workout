@@ -1,4 +1,4 @@
-/* Kettlebell Workouts — exercise database v4 (side + front views)
+/* Swift Swing — exercise database v4 (side + front views)
  * Each exercise has `poses` (side view, facing right) AND `posesFront` (front
  * view, figure faces the viewer). Both use a 220x180 viewBox with ground at
  * y=164 and must have the SAME number of keyframes so the two angles animate
@@ -268,6 +268,13 @@ const EXERCISES = [
         armsF: [168, 153, 166, 131, 164, 109], armsB: [170, 155, 168, 133, 166, 111],
         legsF: [128, 156, 108, 140, 108, 164], legsB: [128, 156, 114, 144, 112, 164],
         kb: [163, 97] }
+    ],
+    posesFront: [
+      // Lying on the floor head-first toward the viewer: knees bent, bell racked
+      // at the shoulder, elbow up (foreshortened)
+      fp({ head:[110,92], spine:[[110,104],[110,142]], armsF:[103,106,100,122,100,130], armsB:[117,106,120,122,120,130], legsF:[105,142,98,150,100,164], legsB:[115,142,122,150,120,164], kb:[101,128] }), // A: bell racked at the shoulder
+      fp({ head:[110,92], spine:[[110,104],[110,142]], armsF:[103,106,98,100,97,88], armsB:[117,106,120,122,120,130], legsF:[105,142,98,150,100,164], legsB:[115,142,122,150,120,164], kb:[98,84] }), // B: pressing up over the chest
+      fp({ head:[110,92], spine:[[110,104],[110,142]], armsF:[103,106,101,88,100,74], armsB:[117,106,120,122,120,130], legsF:[105,142,98,150,100,164], legsB:[115,142,122,150,120,164], kb:[99,72] }) // C: lockout — arm straight up
     ]
   },
   {
@@ -464,20 +471,20 @@ const EXERCISES = [
     cue: 'Feet flat and glutes squeezed — drive your hips up until shoulders, hips and knees form one straight line, then lower with control.',
     arrows: [{ from: [104, 156], ctrl: [98, 128], to: [102, 100] }],
     poses: [
-      // A: hips down — torso flat, bell on the hips (bell sits on the bone, not the knees)
+      // A: hips down — torso flat, hands cup the bell resting on the hips
       { head: [178, 157], spine: [[170, 157], [110, 160]],
-        armsF: [168, 157, 154, 162, 148, 164], armsB: [166, 159, 152, 162, 146, 164],
+        armsF: [168, 157, 140, 152, 112, 142], armsB: [166, 159, 138, 154, 108, 146],
         legsF: [110, 160, 98, 124, 100, 164], legsB: [106, 160, 94, 125, 96, 164],
         kb: [103, 144] },
-      // B: drive — hips lifted, bell still on the hips
+      // B: drive — hips lifted, hands stay on the bell as it rides up
       { head: [178, 157], spine: [[170, 157], [108, 130]],
-        armsF: [168, 157, 154, 162, 148, 164], armsB: [166, 159, 152, 162, 146, 164],
+        armsF: [168, 157, 138, 140, 110, 118], armsB: [166, 159, 136, 142, 106, 122],
         legsF: [108, 130, 96, 115, 98, 164], legsB: [104, 130, 92, 116, 94, 164],
         kb: [102, 115] }
     ],
     posesFront: [
-      fp({ head:[110,110], spine:[[110,122],[110,146]], armsF:[103,122,96,138,94,158], armsB:[117,122,124,138,126,158], legsF:[105,146,103,158,101,164], legsB:[115,146,117,158,119,164], kb:[110,130] }), // hips down
-      fp({ head:[110,110], spine:[[110,122],[110,130]], armsF:[103,122,96,138,92,158], armsB:[117,122,124,138,128,158], legsF:[105,130,102,150,100,164], legsB:[115,130,118,150,120,164], kb:[110,114] }) // hips up
+      fp({ head:[110,110], spine:[[110,122],[110,146]], armsF:[103,122,92,140,98,140], armsB:[117,122,128,140,122,140], legsF:[105,146,103,158,101,164], legsB:[115,146,117,158,119,164], kb:[110,130] }), // hips down — hands cup the bell
+      fp({ head:[110,110], spine:[[110,122],[110,130]], armsF:[103,122,92,122,98,122], armsB:[117,122,128,122,122,122], legsF:[105,130,102,150,100,164], legsB:[115,130,118,150,120,164], kb:[110,114] }) // hips up — hands ride the bell
     ]
   },
   {

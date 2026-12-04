@@ -1,4 +1,4 @@
-/* Kettlebell Workouts — renderer + engine + UI */
+/* Swift Swing — renderer + engine + UI */
 'use strict';
 
 const $ = (s) => document.querySelector(s);
@@ -20,7 +20,7 @@ function shuffle(arr) {
 
 // ---------------- SVG pose renderer ----------------
 const GROUND = 164, HEAD_R = 9, KB_R = 13;
-const INK = '#f8fafc', AMBER = '#fbbf24', CYAN = '#38bdf8';
+const INK = '#f8fafc', BLUE = '#9cb3f9', CYAN = '#38bdf8';
 
 function asLimbs(v) { // accept both [[x,y,...]] (v2) and [x,y,...] (v3 bare flat) limb lists
   if (!v || !v.length) return [];
@@ -48,7 +48,7 @@ function pointOnArrow(ar, u) { // point at fraction u (0..1) along the arrow cur
   if (n && n.length === 4) return [n[0] + (n[2] - n[0]) * u, n[1] + (n[3] - n[1]) * u];
   return null;
 }
-// The dashes crawl along the curve AND an amber comet rides the path once per
+// The dashes crawl along the curve AND an blue comet rides the path once per
 // rep cycle in phase with the motion, so the bell's route reads as movement
 // without the arrow looking like a static decoration.
 function arrowSvg(ar, now, repPhase) {
@@ -64,14 +64,14 @@ function arrowSvg(ar, now, repPhase) {
   }
   let s = `<path class="kb-arrow" d="${d}" fill="none" stroke="${CYAN}" stroke-width="3" stroke-dasharray="6 7" stroke-dashoffset="${flow}" opacity=".85"/>` + head;
   const p = pointOnArrow(ar, repPhase == null ? 0 : repPhase);
-  if (p) s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${AMBER}" opacity=".22"/><circle cx="${p[0]}" cy="${p[1]}" r="2.8" fill="${AMBER}" opacity=".95"/>`;
+  if (p) s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${BLUE}" opacity=".22"/><circle cx="${p[0]}" cy="${p[1]}" r="2.8" fill="${BLUE}" opacity=".95"/>`;
   return s;
 }
 function kbSvg(x, y) {
   const hy = y - KB_R;
-  return `<rect x="${x - 7}" y="${hy - 11}" width="14" height="13" rx="5.5" fill="${AMBER}"/>` +
-    `<circle cx="${x}" cy="${y}" r="${KB_R}" fill="${AMBER}"/>` +
-    `<circle cx="${x - 4.5}" cy="${y - 4.5}" r="3.6" fill="#fde68a" opacity=".75"/>`;
+  return `<rect x="${x - 7}" y="${hy - 11}" width="14" height="13" rx="5.5" fill="${BLUE}"/>` +
+    `<circle cx="${x}" cy="${y}" r="${KB_R}" fill="${BLUE}"/>` +
+    `<circle cx="${x - 4.5}" cy="${y - 4.5}" r="3.6" fill="#dbe4fe" opacity=".75"/>`;
 }
 function personSvg(p) {
   const g = [];
@@ -94,20 +94,20 @@ function shadowSvg(frame) { // grounding hint: grows and darkens as the hips sin
 }
 function renderPose(frame, ex, front, mirror, now, repPhase, ghosts) {
   const parts = [];
-  parts.push(`<line x1="12" y1="${GROUND + 3}" x2="208" y2="${GROUND + 3}" stroke="#334155" stroke-width="3" stroke-linecap="round"/>`);
+  parts.push(`<line x1="12" y1="${GROUND + 3}" x2="208" y2="${GROUND + 3}" stroke="#2c3c6f" stroke-width="3" stroke-linecap="round"/>`);
   if (ex && !front && ex.box) { // side-view box (step-up platform from the side)
     const b = ex.box;
-    parts.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="5" fill="#263449" stroke="#3b4a68" stroke-width="2"/>`);
+    parts.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="5" fill="#202e5e" stroke="#3a4a7d" stroke-width="2"/>`);
   } else if (ex && front && ex.boxFront) { // box as seen from the front
     const b = ex.boxFront;
-    parts.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="5" fill="#263449" stroke="#3b4a68" stroke-width="2"/>`);
+    parts.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="5" fill="#202e5e" stroke="#3a4a7d" stroke-width="2"/>`);
   }
   parts.push(shadowSvg(frame));
   if (!front) // arrows are side-view coordinates only
     ((ex && ex.arrows) || []).forEach((ar) => parts.push(arrowSvg(ar, now, repPhase)));
   parts.push(personSvg(frame));
   if (frame.kb) // ghost bells lag the moving bell, tracing its path
-    (ghosts || []).forEach((g) => parts.push(`<circle cx="${g[0]}" cy="${g[1]}" r="${KB_R}" fill="${AMBER}" opacity="${g[2]}"/>`));
+    (ghosts || []).forEach((g) => parts.push(`<circle cx="${g[0]}" cy="${g[1]}" r="${KB_R}" fill="${BLUE}" opacity="${g[2]}"/>`));
   if (frame.kb) parts.push(kbSvg(frame.kb[0], frame.kb[1]));
   const body = parts.join('');
   // LEFT-side reps mirror the side view (base side pose shows the right side)
@@ -775,7 +775,7 @@ function onPhaseStart(b) {
     setSideDisplay(b.side);
     W.animEx = b.ex;
     setAnimatedExercise(b.ex, b.side);
-    document.title = `${b.secs}s · ${b.ex.name}${b.side ? ' (' + b.side + ')' : ''} — Kettlebell`;
+    document.title = `${b.secs}s · ${b.ex.name}${b.side ? ' (' + b.side + ')' : ''} — Swift Swing`;
   } else { // rest → show the NEXT exercise big so you can get ready
     if (!quiet) buzz([45, 40, 45]); // rest bong pre-scheduled at the exact boundary
     phaseEl.textContent = 'REST'; phaseEl.className = 'phase-banner rest';
@@ -802,7 +802,7 @@ function onPhaseStart(b) {
       W.animEx = null;
     }
     $('#ex-index').textContent = '';
-    document.title = `Rest — Kettlebell`;
+    document.title = `Rest — Swift Swing`;
   }
   // small next-up preview (hidden during rest, where the main card already shows it)
   const nw2 = b.type === 'rest' ? null : nextWorkBlock(W.idx + 1);
@@ -893,7 +893,7 @@ function finishWorkout(completed) {
   history.unshift(entry); saveHistory();
   if (!completed) { cancelScheduled(); chime('stop'); } // completed → the high arpeggio already rang exactly at T=0 (pre-scheduled)
   W = null;
-  document.title = 'Kettlebell Workouts';
+  document.title = 'Swift Swing';
   document.body.dataset.screen = '';
   if (completed) {
     renderFinish(entry);
@@ -1099,7 +1099,7 @@ function buildSetup() {
 
   const libBtn = document.createElement('button');
   libBtn.textContent = '📖 View all exercises (' + EXERCISES.length + ')';
-  libBtn.style.cssText = 'width:100%;margin-top:20px;padding:14px;border-radius:12px;background:#1e293b;color:#f8fafc;font-size:15px;font-weight:700;border:none;cursor:pointer';
+  libBtn.style.cssText = 'width:100%;margin-top:20px;padding:14px;border-radius:12px;background:#18224a;color:#f8fafc;font-size:15px;font-weight:700;border:none;cursor:pointer';
   libBtn.addEventListener('click', () => renderPoseDebug());
   const fp = document.querySelector('#screen-settings .fine-print');
   if (fp) fp.parentNode.insertBefore(libBtn, fp);
@@ -1179,14 +1179,14 @@ function renderPoseDebug() {
   if (old) { old.remove(); return; } // toggle off
   const wrap = document.createElement('div');
   wrap.id = 'pose-overlay';
-  wrap.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0f172a;padding:16px 16px calc(16px + env(safe-area-inset-bottom));overflow:auto;color:#fff;font-family:sans-serif';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0d1226;padding:16px 16px calc(16px + env(safe-area-inset-bottom));overflow:auto;color:#fff;font-family:sans-serif';
   const closeBtn = document.createElement('button');
   closeBtn.textContent = '✕ Close';
-  closeBtn.style.cssText = 'position:sticky;top:0;float:right;z-index:2;background:#1e293b;border:none;color:#f8fafc;font-size:15px;font-weight:700;padding:10px 16px;border-radius:12px;margin-bottom:10px';
+  closeBtn.style.cssText = 'position:sticky;top:0;float:right;z-index:2;background:#18224a;border:none;color:#f8fafc;font-size:15px;font-weight:700;padding:10px 16px;border-radius:12px;margin-bottom:10px';
   closeBtn.addEventListener('click', () => wrap.remove());
   const grid = document.createElement('div');
   grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
-  grid.innerHTML = EXERCISES.map((e) => `<div style="background:#1e293b;border-radius:14px;padding:8px;width:calc(50% - 6px);min-width:170px">${renderPair(e.poses[0], e.posesFront ? e.posesFront[0] : null, e, false, 0)}<div style="font-size:14px;font-weight:700;margin-top:4px">${e.name} <span style="opacity:.6">L${e.level}${e.unilateral ? ' · L/R' : ''}</span></div><div style="font-size:12px;color:#94a3b8;margin-top:2px;line-height:1.35">${e.cue}</div></div>`).join('');
+  grid.innerHTML = EXERCISES.map((e) => `<div style="background:#18224a;border-radius:14px;padding:8px;width:calc(50% - 6px);min-width:170px">${renderPair(e.poses[0], e.posesFront ? e.posesFront[0] : null, e, false, 0)}<div style="font-size:14px;font-weight:700;margin-top:4px">${e.name} <span style="opacity:.6">L${e.level}${e.unilateral ? ' · L/R' : ''}</span></div><div style="font-size:12px;color:#93a3d1;margin-top:2px;line-height:1.35">${e.cue}</div></div>`).join('');
   wrap.appendChild(closeBtn);
   const h2 = document.createElement('h2');
   h2.textContent = 'All Exercises (' + EXERCISES.length + ')';

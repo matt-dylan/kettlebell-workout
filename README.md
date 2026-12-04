@@ -1,4 +1,4 @@
-# Kettlebell Workouts
+# Swift Swing
 
 An installable PWA for auto-run, randomized kettlebell interval workouts. Pick a muscle group and a total duration — the app builds a workout you've never done before, runs it hands-free with a big countdown, rings cues at every transition (including beeps on the final 3 seconds), and shows each exercise as an **animated vector figure from two angles** (side + front) so you always know exactly what's up.
 

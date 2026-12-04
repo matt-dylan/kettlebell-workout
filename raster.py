@@ -37,18 +37,22 @@ def apply(m, p):
     return (m[0]*p[0]+m[2]*p[1]+m[4], m[1]*p[0]+m[3]*p[1]+m[5])
 
 def color(c, default=None):
+    # Always return a 3-tuple (R,G,B); call sites append their own alpha.
+    # Passing an already-parsed tuple through unchanged keeps this idempotent
+    # since some call sites parse twice.
+    if isinstance(c, tuple): return c[:3]
     if c in (None, 'none', ''): return default
     c = c.strip()
     if c.startswith('#'):
         h = c[1:]
         if len(h) == 3: h = ''.join(ch*2 for ch in h)
-        return tuple(int(h[i:i+2], 16) for i in (0, 2, 4)) + ((255,) if len(h) == 6 else tuple(int(h[i:i+2],16) for i in (6,8,10)))
+        return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
     names = {'white':(255,255,255),'black':(0,0,0),'red':(255,0,0),'cyan':(0,255,255)}
-    if c in names: return names[c] + (255,)
+    if c in names: return names[c]
     m = re.match(r'rgba?\(([^)]+)\)', c)
     if m:
         p = [x.strip() for x in m.group(1).split(',')]
-        return tuple(int(float(x)) for x in p[:3]) + ((int(float(p[3])*255) if len(p) > 3 else 255),)
+        return tuple(int(float(x)) for x in p[:3])
     return default
 
 def opacity(el, key):

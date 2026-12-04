@@ -1,11 +1,11 @@
-/* Kettlebell Workouts — service worker (offline-first app shell)
+/* Swift Swing — service worker (offline-first app shell)
  *
  * Strategy: network-first. Fresh code always wins when you're online;
  * the cache is only an offline fallback, and every successful response
  * is written through to it. Bumping CACHE on any app-code deploy purges
  * the old cache on activate.
  */
-const CACHE = 'kb-cache-v14';
+const CACHE = 'kb-cache-v16';
 const SHELL = [
   './',
   './index.html',

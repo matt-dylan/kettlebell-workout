@@ -28,3 +28,8 @@ patch2.py
 render.mjs.bak
 verify-debug.mjs
 verify-report.txt
+_audit_probe.mjs
+audit_ex.mjs
+grid.log
+sheet.log
+studio_exec_*.py
