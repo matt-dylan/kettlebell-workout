@@ -654,6 +654,12 @@ function jumpToBlock(i, opts) {
   // leaving paused: the new block should run, so clear the paused state first
   if (W.paused) { W.paused = false; $('#btn-pause').textContent = 'Pause'; }
   cancelScheduled();
+  // Audibly announce the landing with the same cue that normally opens that kind
+  // of period: the warm gong (end of a rest) ushers in an exercise, the three-note
+  // lift (end of an exercise) ushers in a rest.
+  const dst = W.blocks[i];
+  if (dst.type === 'work') chime('endRest');
+  else if (dst.type === 'rest') chime('endWork');
   advanceTo(i, Date.now());
   if (opts && opts.keepPaused) { /* reserved */ }
 }
