@@ -17,7 +17,8 @@ An installable PWA for auto-run, randomized kettlebell interval workouts. Pick a
 - **Animated exercise figures:** every move is a hand-built vector figure with two or three keyframes that the app morphs between while you work, shown from **two angles at once** (side + front) so the movement reads clearly, plus motion arrows and a coaching cue. One-arm moves show a big **L / R** badge — and the other side always follows immediately so both arms get worked.
 - **"Up next" during rest:** the whole exercise card switches to your *next* move (name, figure, L/R) on every rest period so you can set up before the bell rings; a small "Next" preview stays visible during work blocks too
 - **Always different:** exercises are dealt from a shuffled deck each session (no repeats until the whole pool cycles)
-- **Difficulty filter:** All / Beginner / Intermediate / Advanced
+- **Repeat last workout:** one tap re-runs your most recent session's exact setup (group, mode, duration, work/rest)
+- **Finish summary:** minutes, exercises, and your current day-streak when a workout ends — plus a streak card on the History tab
 - **Pause & resume** (figure animation freezes and resumes in place), stop with confirmation, screen wake-lock while running
 - **Workout history** stored locally on your device (sessions, time, completion)
 - **Offline-first:** service worker caches everything — works in the gym with no signal
@@ -58,7 +59,7 @@ docs/                   preview screenshots
 
 ## How a workout is built
 
-1. `pool = exercises tagged with the chosen group` (optionally filtered by max level). Full Body uses the entire pool, so a session mixes every movement pattern.
+1. `pool = exercises tagged with the chosen group`. Full Body uses the entire pool, so a session mixes every movement pattern.
 2. **Interval mode:** rounds `n = floor((total + rest) / (work + rest))`; each deal gets `work` seconds with `rest` between them; leftover seconds extend the final work block ("finisher push").
 3. **EMOM mode:** one set of `K` moves is dealt up front (`K ≈ active seconds / 10`, clamped to 3–6) and repeats every minute; each move gets an equal slice of the "active seconds per minute" you pick, and whatever seconds remain in the minute become rest. The final minute has no trailing rest.
 4. Exercises are dealt from a shuffled deck; when it empties, a new shuffle is dealt that doesn't repeat the last exercise.

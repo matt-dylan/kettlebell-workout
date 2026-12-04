@@ -835,6 +835,7 @@ function finishWorkout(completed) {
   const entry = {
     ts: Date.now(),
     group: (GROUPS.find((g) => g.id === settings.group) || {}).label,
+    groupId: settings.group, mode: settings.mode, // so “Repeat last workout” can restore the exact setup
     minutes: Math.round(W.T / 60),
     workSec: settings.workSec, restSec: settings.restSec,
     doneCount: W.doneCount,
@@ -846,8 +847,59 @@ function finishWorkout(completed) {
   W = null;
   document.title = 'Kettlebell Workouts';
   document.body.dataset.screen = '';
-  showScreen('screen-setup');
+  if (completed) {
+    renderFinish(entry);
+    showScreen('screen-finish');
+  } else {
+    showScreen('screen-setup');
+  }
   renderHistory();
+  refreshRepeat();
+}
+
+// ---------------- finish summary & streaks ----------------
+// Consecutive days (ending today, or yesterday if today isn't done yet) with at least one completed session.
+function currentStreak() {
+  const key = (d) => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+  const days = new Set();
+  history.forEach((h) => { if (h.completed) days.add(key(new Date(h.ts))); });
+  const cur = new Date();
+  if (!days.has(key(cur))) cur.setDate(cur.getDate() - 1);
+  let n = 0;
+  while (days.has(key(cur))) { n++; cur.setDate(cur.getDate() - 1); }
+  return n;
+}
+function renderFinish(h) {
+  $('#finish-stats').innerHTML = `
+    <div class="stat-card"><div class="num">${h.minutes}</div><div class="lbl">Minutes</div></div>
+    <div class="stat-card"><div class="num">${h.doneCount}<span class="of-total">/${h.total}</span></div><div class="lbl">Exercises</div></div>
+    <div class="stat-card"><div class="num small-num">${h.group}</div><div class="lbl">${h.mode === 'emom' ? 'EMOM' : 'Intervals'}</div></div>`;
+  const n = currentStreak();
+  $('#finish-streak').textContent =
+    n > 1 ? `🔥 ${n}-day streak — keep it rolling` : '🔥 Day 1 of your streak — see you tomorrow';
+}
+
+// ---------------- repeat last workout ----------------
+function refreshRepeat() {
+  const btn = $('#btn-repeat');
+  if (!btn) return;
+  const last = history[0];
+  if (!last) { btn.style.display = 'none'; return; }
+  btn.style.display = '';
+  btn.innerHTML = `🔁 Repeat last workout<div class="repeat-sub">${last.group} · ${last.minutes} min · ${last.mode === 'emom' ? 'EMOM' : 'Intervals'} · ${last.workSec}s / ${last.restSec}s</div>`;
+}
+function repeatLast() {
+  const last = history[0];
+  if (!last || W) return;
+  audio(); // unlock on the user gesture that tapped Repeat
+  if (last.groupId) settings.group = last.groupId;
+  else { const g = GROUPS.find((x) => x.label === last.group); if (g) settings.group = g.id; } // older entries lack groupId
+  if (last.mode) settings.mode = last.mode;
+  if (last.minutes) settings.durationMin = last.minutes;
+  if (last.workSec) settings.workSec = last.workSec;
+  if (last.restSec) settings.restSec = last.restSec;
+  saveSettings(); syncChips(); applyModeUI(); refreshSummary();
+  startWorkout();
 }
 
 // ---------------- wake lock ----------------
@@ -974,6 +1026,9 @@ function buildSetup() {
   wc.appendChild(wBtn); wc.appendChild(wInp);
 
   $('#btn-start').addEventListener('click', () => startWorkout());
+  $('#btn-repeat').addEventListener('click', () => repeatLast());
+  $('#btn-finish-repeat').addEventListener('click', () => { if (!W) startWorkout(); }); // settings are already the ones just used
+  $('#btn-finish-done').addEventListener('click', () => showScreen('screen-setup'));
   $('#btn-pause').addEventListener('click', pauseToggle);
   $('#btn-stop').addEventListener('click', () => { if (W && confirm('Stop this workout?')) finishWorkout(false); });
   $('#btn-skip').addEventListener('click', () => skipForward());
@@ -1000,7 +1055,7 @@ function buildSetup() {
   if (fp) fp.parentNode.insertBefore(libBtn, fp);
 
   $('#btn-clear-history').addEventListener('click', () => {
-    if (confirm('Delete all workout history?')) { history = []; saveHistory(); renderHistory(); }
+    if (confirm('Delete all workout history?')) { history = []; saveHistory(); renderHistory(); refreshRepeat(); }
   });
 }
 
@@ -1050,10 +1105,12 @@ function applyModeUI() {
 function renderHistory() {
   const totalMin = history.reduce((s2, h) => s2 + (h.completed ? h.minutes : Math.round(h.minutes * h.doneCount / Math.max(1, h.total))), 0);
   const completed = history.filter((h) => h.completed).length;
+  const streak = currentStreak();
   $('#history-stats').innerHTML = `
     <div class="stat-card"><div class="num">${history.length}</div><div class="lbl">Sessions</div></div>
     <div class="stat-card"><div class="num">${completed}</div><div class="lbl">Completed</div></div>
-    <div class="stat-card"><div class="num">${totalMin}m</div><div class="lbl">Total time</div></div>`;
+    <div class="stat-card"><div class="num">${totalMin}m</div><div class="lbl">Total time</div></div>
+    <div class="stat-card"><div class="num">🔥${streak}</div><div class="lbl">Streak</div></div>`;
   const ul = $('#history-list');
   if (!history.length) { ul.innerHTML = '<li style="color:var(--muted)">No workouts yet — your completed sessions will show up here.</li>'; return; }
   ul.innerHTML = history.slice(0, 30).map((h) => {
@@ -1100,6 +1157,7 @@ document.addEventListener('DOMContentLoaded', () => {
   syncChips();
   refreshSummary();
   renderHistory();
+  refreshRepeat();
   syncSoundUI();
   updateWeightChip();
   applyModeUI();
