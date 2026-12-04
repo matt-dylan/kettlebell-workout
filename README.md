@@ -8,10 +8,10 @@ An installable PWA for auto-run, randomized kettlebell interval workouts. Pick a
 
 ## Features
 
-- **Muscle groups:** Full Body · Upper Body · Lower Body · Core (24 exercises, tagged and leveled). Full Body draws from *every* group so nothing gets skipped.
+- **Muscle groups:** Full Body · Upper Body · Lower Body · Core (22 exercises, tagged and leveled). Full Body draws from *every* group so nothing gets skipped.
 - **Two modes:** classic Intervals (your chosen work/rest seconds) or **EMOM** — one fixed set of moves every minute; the seconds left in each minute after your set are your rest.
-- **Total duration:** 15 / 20 / 30 / 40 min or any custom length — the app calculates how many exercises fit
-- **Work & rest intervals:** selectable on/off seconds; leftover time is added to a final "finisher" push so you finish exactly on time
+- **Total duration:** 15 / 20 / 30 / 40 min or any custom length (default 30) — the app calculates how many exercises fit
+- **Work & rest intervals:** selectable on/off seconds (default 40s work / 20s rest); leftover time is added to a final "finisher" push so you finish exactly on time
 - **Fully automated:** get-ready countdown → work → rest → next, all hands-free until done
 - **Sound cues (Web Audio):** bright ding-ding when work starts, low bong for rest, **beeps at 3…2…1** before every transition (each EMOM move slice too), one long steady beep when the workout is done — no audio files needed; mute toggle included
 - **Animated exercise figures:** every move is a hand-built vector figure with two or three keyframes that the app morphs between while you work, shown from **two angles at once** (side + front) so the movement reads clearly, plus motion arrows and a coaching cue. One-arm moves show a big **L / R** badge — and the other side always follows immediately so both arms get worked.
@@ -19,6 +19,7 @@ An installable PWA for auto-run, randomized kettlebell interval workouts. Pick a
 - **Voice announcements:** during each rest the app *speaks* your upcoming exercise ("Up next: Clean & Press, left side") using the device's built-in text-to-speech — toggleable under settings
 - **Always different:** exercises are dealt from a shuffled deck each session (no repeats until the whole pool cycles)
 - **Swap:** mid-exercise, tap **Swap** to trade the current move for a random different one from the same pool — its L/R partner and any EMOM repeats follow, and unilateral moves always swap for other unilateral moves so the pairing stays intact
+- **Skip & Redo:** skip ahead past an exercise you can't do, or redo the previous one — each lands you on a rest period so you can catch your breath, with the same chime that opens each phase
 - **Repeat last workout:** one tap re-runs your most recent session's exact setup (group, mode, duration, work/rest)
 - **Finish summary:** minutes, exercises, and your current day-streak when a workout ends — plus a streak card on the History tab
 - **Pause & resume** (figure animation freezes and resumes in place), stop with confirmation, screen wake-lock while running; pausing silences any pending voice announcement
@@ -33,7 +34,7 @@ An installable PWA for auto-run, randomized kettlebell interval workouts. Pick a
 Any static file server works:
 
 ```bash
-cd kettlebell-workout
+cd swift-swing
 python3 -m http.server 8080
 # open http://localhost:8080
 ```
