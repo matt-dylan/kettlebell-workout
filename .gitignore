@@ -37,3 +37,9 @@ studio_exec_*.py
 .config/
 .gitconfig
 node_modules/
+
+# local tool caches, pre-v5 data snapshot, regenerable ASCII inspection sheets
+.cache/
+.rustup/
+js/data.backup-*.js
+tools/sheets/
